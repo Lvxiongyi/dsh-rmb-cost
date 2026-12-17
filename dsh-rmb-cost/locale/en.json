@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "RMB cost estimate",
-    "description": "Shows an estimated CNY cost for this conversation below the composer and a per-turn estimate below each completed turn, using DeepSeek list prices with peak and off-peak periods plus a token breakdown. Amounts use two decimals. An estimate, not a platform bill.",
+    "description": "Shows an estimated CNY cost for this conversation below the composer; click it for a per-turn breakdown dialog with each turn's amount and token details. Each turn's action row also shows that turn's estimate. DeepSeek list prices with peak/off-peak periods; amounts use two decimals. An estimate, not a platform bill.",
     "detail": "docs/DETAIL.en.md"
   }
 }
