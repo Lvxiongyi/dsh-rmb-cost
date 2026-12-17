@@ -1,8 +1,18 @@
 # RMB cost estimate
 
+Author: **游小熊** · MIT License · for DSH 0.3.x
+
 Shows **“est. ¥x.xx”** in the ambient line below the composer. **Click it** to open the **“Per-turn breakdown”** dialog (newest turn first), listing each turn's summary (the user prompt text for that turn, truncated when long), amount, four token buckets and peak/off-peak amounts. Clicking a turn closes the dialog and jumps to that turn in the conversation. After each turn completes, **“This turn est. ¥x.xx”** also appears at the end of that turn's action row (same line as reactions, usage and time, after usage/time). Hovering the session total also shows the session's token breakdown (uncached input, cache-hit input, cache-write input, output), separate estimated amounts for peak and off-peak periods, and the model used by the latest request.
 
 This is an **estimate**, not the DeepSeek platform bill. All figures are derived locally from the session log; the plugin makes no network requests.
+
+## How to use
+
+1. The ambient line below the composer shows `est. ¥x.xx ▾`.
+2. After a turn completes, its action row shows `This turn est. ¥x.xx` after reactions, usage and time.
+3. Click the session estimate to open **Per-turn breakdown**: the session total at the top, then one row per turn with its summary, amount and token buckets; peak/off-peak amounts appear when both occur.
+4. Click any turn in the dialog to close it and jump to that turn in the conversation; the turn is briefly outlined. Mouse-wheel scrolling, Escape, backdrop click and the close button also work.
+5. Hover the session estimate for the session's token buckets, latest requested model and pricing notes.
 
 ## Pricing
 
