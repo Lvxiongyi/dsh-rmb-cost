@@ -28,12 +28,12 @@
                                        },
                         "versions":  [
                                          {
-                                             "version":  "0.3.0",
-                                             "publishTimestamp":  1797494415,
+                                             "version":  "0.4.0",
+                                             "publishTimestamp":  1797495036,
                                              "source":  {
                                                             "type":  "git",
                                                             "url":  "https://github.com/Lvxiongyi/dsh-rmb-cost",
-                                                            "commit":  "27035489e946c071d789e6bd65cd93bd46c2a74e",
+                                                            "commit":  "2ce2e10470a0c7abbef8359bd43e64e0101d714d",
                                                             "path":  "dsh-rmb-cost"
                                                         },
                                              "engines":  {
