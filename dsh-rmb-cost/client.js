@@ -102,13 +102,126 @@ window.__ModuleLoader__.load({
       return lines.join('\n')
     }
 
-    function createCostDock(t) {
+    const EMPTY_MODEL_DIRECTORY_STATE = { groups: [] }
+
+    function useModelDirectoryState(modelDirectories, sessionId) {
+      let directory = null
+      try {
+        if (modelDirectories !== null && modelDirectories !== undefined
+          && typeof modelDirectories.directoryFor === 'function'
+          && typeof sessionId === 'string' && sessionId.length > 0) {
+          directory = modelDirectories.directoryFor(sessionId)
+        }
+      } catch (error) {
+        directory = null
+      }
+      const subscribe = React.useCallback((listener) => (
+        directory === null ? () => {} : directory.store.subscribe(listener)
+      ), [directory])
+      const getSnapshot = React.useCallback(() => (
+        directory === null ? EMPTY_MODEL_DIRECTORY_STATE : directory.store.getSnapshot()
+      ), [directory])
+      const snapshot = React.useSyncExternalStore(subscribe, getSnapshot)
+      React.useEffect(() => {
+        if (directory !== null && typeof directory.load === 'function') {
+          directory.load().catch(() => {})
+        }
+      }, [directory])
+      return snapshot
+    }
+
+    function modelCombosOf(entry) {
+      const source = entry && entry.models !== null && typeof entry.models === 'object' ? entry.models : {}
+      return Object.keys(source).map((key) => {
+        let parts = null
+        if (key.charAt(0) === '[') {
+          try {
+            const parsed = JSON.parse(key)
+            if (Array.isArray(parsed) && parsed.length === 3) parts = parsed
+          } catch (error) {
+            parts = null
+          }
+        }
+        if (parts === null) {
+          const index = key.indexOf('|')
+          parts = index >= 0
+            ? ['', key.slice(0, index), key.slice(index + 1)]
+            : ['', key, '']
+        }
+        return {
+          provider: parts[0] || null,
+          model: parts[1] || '?',
+          effort: parts[2] || null,
+          tokens: source[key] || 0,
+        }
+      }).sort((a, b) => b.tokens - a.tokens)
+    }
+
+    function catalogModelFor(groups, provider, modelId) {
+      if (!Array.isArray(groups)) return null
+      for (const group of groups) {
+        if (group === null || typeof group !== 'object' || !Array.isArray(group.models)) continue
+        if (provider && group.id !== provider) continue
+        for (const model of group.models) {
+          if (model !== null && typeof model === 'object' && model.id === modelId) return model
+        }
+      }
+      return null
+    }
+
+    function badgeTextOf(value, resolveText) {
+      if (typeof value === 'string') return value
+      if (value === null || typeof value !== 'object') return ''
+      try {
+        const resolved = typeof resolveText === 'function' ? resolveText(value) : null
+        if (typeof resolved === 'string' && resolved !== '') return resolved
+      } catch (error) {
+        // Fall through to the English variant below.
+      }
+      if (typeof value.en === 'string' && value.en !== '') return value.en
+      for (const key of Object.keys(value)) {
+        if (typeof value[key] === 'string' && value[key] !== '') return value[key]
+      }
+      return ''
+    }
+
+    function modelLabelOf(combo, directoryState, resolveText) {
+      const groups = directoryState && Array.isArray(directoryState.groups) ? directoryState.groups : []
+      const model = catalogModelFor(groups, combo.provider, combo.model)
+      if (model === null) return [combo.model, combo.effort].filter(Boolean).join(' · ')
+      const parts = []
+      if (model.badge !== null && model.badge !== undefined) {
+        const badge = badgeTextOf(model.badge.text, resolveText)
+        if (badge !== '') parts.push(badge)
+      }
+      parts.push(typeof model.name === 'string' && model.name !== '' ? model.name : combo.model)
+      if (combo.effort) {
+        let effortName = combo.effort
+        const levels = model.reasoning && Array.isArray(model.reasoning.efforts) ? model.reasoning.efforts : []
+        for (const level of levels) {
+          if (level !== null && typeof level === 'object' && level.id === combo.effort
+            && typeof level.name === 'string' && level.name !== '') {
+            effortName = level.name
+            break
+          }
+        }
+        parts.push(effortName)
+      }
+      return parts.join(' ')
+    }
+
+    function turnModelLabels(entry, directoryState, resolveText) {
+      return modelCombosOf(entry).map(combo => modelLabelOf(combo, directoryState, resolveText))
+    }
+
+    function createCostDock(t, modelDirectories, resolveText) {
       return function RmbCostDock(props) {
         const [open, setOpen] = React.useState(false)
         const buttonRef = React.useRef(null)
         const closeButtonRef = React.useRef(null)
         const dialogRef = React.useRef(null)
         const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
+        const directoryState = useModelDirectoryState(modelDirectories, props.sessionId)
 
         React.useEffect(() => {
           if (!open) return undefined
@@ -245,15 +358,7 @@ window.__ModuleLoader__.load({
           if (rowUnpriced) amountParts.push(t('dialog.unpriced', { tokens: formatTokens(item.unpricedTokens) }))
           if (rowHasPrice && rowUnpriced) amountParts.push(t('dialog.partial'))
           const summary = (view.turnSummaries && view.turnSummaries[String(turn)]) || t('dialog.noSummary')
-          const models = item.models || {}
-          const modelLabels = Object.keys(models)
-            .sort((a, b) => (models[b] || 0) - (models[a] || 0))
-            .map((key) => {
-              const index = key.indexOf('|')
-              const model = index >= 0 ? key.slice(0, index) : key
-              const effort = index >= 0 ? key.slice(index + 1) : ''
-              return effort === '' ? model : model + ' · ' + effort
-            })
+          const modelLabels = turnModelLabels(item, directoryState, resolveText)
 
           return h('li', {
             key: 'turn-' + turn,
@@ -382,8 +487,9 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function createTurnCostAction(t) {
+    function createTurnCostAction(t, modelDirectories, resolveText) {
       return function RmbTurnCostAction(props) {
+        const directoryState = useModelDirectoryState(modelDirectories, props.sessionId)
         if (typeof props.useProjection !== 'function') return null
         if (typeof props.messageId !== 'string' || props.messageId.length === 0) return null
         const view = props.useProjection('rmbCost')
@@ -403,11 +509,21 @@ window.__ModuleLoader__.load({
           : hasUnpriced
             ? t('turnChipPartial', { amount: formatRmb(entry.rmb) })
             : t('turnChip', { amount: formatRmb(entry.rmb) })
-        const title = [t('title.header'), t('title.note1'), t('title.note2')].join('\n')
+        const modelLabels = turnModelLabels(entry, directoryState, resolveText)
+        const shownModel = modelLabels.length === 0
+          ? ''
+          : modelLabels[0] + (modelLabels.length > 1 ? ' +' + (modelLabels.length - 1) : '')
+        const fullLabel = shownModel === '' ? label : label + ' · ' + shownModel
+        const title = [
+          t('title.header'),
+          ...modelLabels.length > 0 ? [t('dialog.model', { models: modelLabels.join(' / ') })] : [],
+          t('title.note1'),
+          t('title.note2'),
+        ].join('\n')
 
         return h('span', {
           title,
-          'aria-label': label,
+          'aria-label': fullLabel,
           'data-rmb-cost-turn': String(turn),
           style: {
             display: 'inline-flex',
@@ -421,17 +537,18 @@ window.__ModuleLoader__.load({
             cursor: 'default',
             userSelect: 'none',
           },
-        }, label)
+        }, label, shownModel === '' ? null : ' · ' + shownModel)
       }
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'modelDirectories'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'rmb-cost: dictionaries')
         const t = ctx.locale.bind(NS)
-        const CostDock = createCostDock(t)
-        const TurnCost = createTurnCostAction(t)
+        const resolveText = text => ctx.locale.resolveText(text)
+        const CostDock = createCostDock(t, ctx.modelDirectories, resolveText)
+        const TurnCost = createTurnCostAction(t, ctx.modelDirectories, resolveText)
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock',
           id: 'rmb-cost',
