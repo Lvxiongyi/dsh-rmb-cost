@@ -9,6 +9,9 @@ window.__ModuleLoader__.load({
       chip: '估算 ¥{amount}',
       chipPartial: '估算 ¥{amount}（部分未定价）',
       unpriced: '费用未定价（{model}）',
+      turnChip: '本轮估算 ¥{amount}',
+      turnChipPartial: '本轮估算 ¥{amount}（部分未定价）',
+      turnUnpriced: '本轮未定价',
       'title.header': '估算费用 — 按 DeepSeek 官方刊例价，不是真实账单',
       'title.model': '最近请求模型：{model}（金额为全会话合计，可能跨模型）',
       'title.uncached': '未缓存输入：{tokens} tok',
@@ -25,6 +28,9 @@ window.__ModuleLoader__.load({
       chip: 'est. ¥{amount}',
       chipPartial: 'est. ¥{amount} (partly unpriced)',
       unpriced: 'unpriced model ({model})',
+      turnChip: 'This turn est. ¥{amount}',
+      turnChipPartial: 'This turn est. ¥{amount} (partly unpriced)',
+      turnUnpriced: 'This turn is unpriced',
       'title.header': 'Estimated cost — DeepSeek list prices, not a bill',
       'title.model': 'Latest requested model: {model} (session total may span models)',
       'title.uncached': 'Uncached input: {tokens} tok',
@@ -40,7 +46,7 @@ window.__ModuleLoader__.load({
 
     function formatRmb(value) {
       if (typeof value !== 'number' || !Number.isFinite(value)) return '0.00'
-      return value.toFixed(4)
+      return value.toFixed(2)
     }
 
     function formatTokens(value) {
@@ -95,17 +101,61 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function createTurnCostTail(t) {
+      return function RmbTurnCost(props) {
+        if (typeof props.useProjection !== 'function') return null
+        if (props.turn === null || props.turn === undefined || typeof props.turn.turn !== 'number') return null
+        const view = props.useProjection('rmbCost')
+        if (view === null || view === undefined || view.turnCosts === null || view.turnCosts === undefined) return null
+        const entry = view.turnCosts[String(props.turn.turn)]
+        if (entry === null || entry === undefined) return null
+
+        const hasPrice = (entry.pricedTokens || 0) > 0 || entry.rmb > 0
+        const hasUnpriced = (entry.unpricedTokens || 0) > 0
+        if (!hasPrice && !hasUnpriced) return null
+        const label = !hasPrice
+          ? t('turnUnpriced')
+          : hasUnpriced
+            ? t('turnChipPartial', { amount: formatRmb(entry.rmb) })
+            : t('turnChip', { amount: formatRmb(entry.rmb) })
+        const title = [t('title.header'), t('title.note1'), t('title.note2')].join('\n')
+
+        return h('div', {
+          title,
+          'aria-label': label,
+          'data-rmb-cost-turn': String(props.turn.turn),
+          style: {
+            display: 'inline-flex',
+            alignItems: 'center',
+            whiteSpace: 'nowrap',
+            fontSize: '12px',
+            lineHeight: '20px',
+            color: 'var(--dsw-alias-label-secondary)',
+            fontVariantNumeric: 'tabular-nums',
+            cursor: 'default',
+            userSelect: 'none',
+          },
+        }, label)
+      }
+    }
+
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'rmb-cost: dictionaries')
         const t = ctx.locale.bind(NS)
         const CostDock = createCostDock(t)
+        const TurnCost = createTurnCostTail(t)
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock',
           id: 'rmb-cost',
           order: 2,
         }, CostDock))
+        ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+          name: 'conversation.chat.turnTail',
+          id: 'rmb-cost-turn',
+          order: 30,
+        }, TurnCost))
       },
     }
   },
