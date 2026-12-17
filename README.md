@@ -24,7 +24,7 @@ DeepSeek Harness (DSH) 插件：在对话输入框下方显示**本会话的估�
 2. 打开 **Discover** → **Add index source**，填入：
 
    ```
-   https://raw.githubusercontent.com/Lvxiongyi/dsh-rmb-cost/main/index.json
+   https://cdn.jsdelivr.net/gh/Lvxiongyi/dsh-rmb-cost@98d8e9b5f7d68f927e8c5c7b3432839a6ce7c5ea/index.json
    ```
 
 3. 找到「人民币费用估算」→ 安装
