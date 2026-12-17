@@ -146,6 +146,7 @@ function emptyView() {
     pricedTokens: 0,
     unpricedTokens: 0,
     model: null,
+    turnCosts: {},
   }
 }
 
@@ -170,6 +171,24 @@ function adjustView(view, c, sign) {
   }
 }
 
+/** Add or subtract one contribution from the per-turn cost map as well. */
+function adjustTurnCost(view, turn, c, sign) {
+  const key = String(turn)
+  const current = view.turnCosts[key] || { rmb: 0, pricedTokens: 0, unpricedTokens: 0 }
+  const next = {
+    rmb: current.rmb + sign * c.rmb,
+    pricedTokens: current.pricedTokens + sign * c.pricedTokens,
+    unpricedTokens: current.unpricedTokens + sign * c.unpricedTokens,
+  }
+  const turnCosts = { ...view.turnCosts }
+  if (next.pricedTokens === 0 && next.unpricedTokens === 0 && Math.abs(next.rmb) < 1e-12) {
+    delete turnCosts[key]
+  } else {
+    turnCosts[key] = next
+  }
+  return { ...view, turnCosts }
+}
+
 /** Minimal schema surface used by the projection registry at runtime. */
 const passthroughSchema = {
   parse: value => value,
@@ -179,7 +198,7 @@ const passthroughSchema = {
 /** The `rmbCost` projection unit (exported for tests). */
 export const rmbCostProjection = {
   key: 'rmbCost',
-  stateVersion: 1,
+  stateVersion: 2,
   stateSchema: passthroughSchema,
   init: emptyState,
   apply(state, event) {
@@ -213,8 +232,12 @@ export const rmbCostProjection = {
         const time = open !== null && open.turn === turn && open.step === step ? open.time : event.time
         const contribution = contributionOf(sample, state.model, time)
         let view = state.view
-        if (previous !== null) view = adjustView(view, previous.contribution, -1)
+        if (previous !== null) {
+          view = adjustView(view, previous.contribution, -1)
+          view = adjustTurnCost(view, turn, previous.contribution, -1)
+        }
         view = adjustView(view, contribution, 1)
+        view = adjustTurnCost(view, turn, contribution, 1)
         return { ...state, view, last: { turn, step, buckets: sample, contribution } }
       }
       case 'compaction/summary': {
