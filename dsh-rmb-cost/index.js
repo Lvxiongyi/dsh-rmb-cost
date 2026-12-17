@@ -110,11 +110,14 @@ function sameBuckets(a, b) {
 }
 
 /** Estimated money for one sample; cache writes (if any) are billed as uncached input. */
-function contributionOf(sample, model, timeMs, effort = null) {
+function contributionOf(sample, model, timeMs, effort = null, provider = null) {
   const table = priceTableFor(model)
   const totalTokens = sample.uncached + sample.out + sample.read + sample.write
   if (table === null) {
-    return { ...sample, rmb: 0, peakRmb: 0, offPeakRmb: 0, pricedTokens: 0, unpricedTokens: totalTokens, model, effort }
+    return {
+      ...sample, rmb: 0, peakRmb: 0, offPeakRmb: 0, pricedTokens: 0, unpricedTokens: totalTokens,
+      model, effort, provider,
+    }
   }
   const peak = isPeakTime(timeMs)
   const rate = peak ? table.peak : table.off
@@ -132,6 +135,7 @@ function contributionOf(sample, model, timeMs, effort = null) {
     unpricedTokens: 0,
     model,
     effort,
+    provider,
   }
 }
 
@@ -155,7 +159,7 @@ function emptyView() {
 }
 
 function emptyState() {
-  return { model: null, effort: null, currentTurn: null, open: null, last: null, view: emptyView() }
+  return { provider: null, model: null, effort: null, currentTurn: null, open: null, last: null, view: emptyView() }
 }
 
 /** Make a compact one-line summary from the user's first real prompt in a turn. */
@@ -195,7 +199,7 @@ function adjustTurnCost(view, turn, c, sign) {
   const current = view.turnCosts[key] || {}
   const models = { ...(current.models || {}) }
   if (c.model) {
-    const modelKey = c.model + '|' + (c.effort || '')
+    const modelKey = JSON.stringify([c.provider || '', c.model, c.effort || ''])
     const count = (models[modelKey] || 0) + sign * (c.uncached + c.out + c.read + c.write)
     if (count > 0) models[modelKey] = count
     else delete models[modelKey]
@@ -230,7 +234,7 @@ const passthroughSchema = {
 /** The `rmbCost` projection unit (exported for tests). */
 export const rmbCostProjection = {
   key: 'rmbCost',
-  stateVersion: 6,
+  stateVersion: 7,
   stateSchema: passthroughSchema,
   init: emptyState,
   apply(state, event) {
@@ -257,13 +261,17 @@ export const rmbCostProjection = {
         }
       case 'request/header': {
         const cfg = event.data && event.data.header && event.data.header.config
+        const provider = cfg && typeof cfg.provider === 'string' && cfg.provider.length > 0
+          ? cfg.provider
+          : state.provider
         const model = cfg && typeof cfg.model === 'string' ? cfg.model : state.model
         const effort = cfg && typeof cfg.reasoningEffort === 'string' && cfg.reasoningEffort.length > 0
           ? cfg.reasoningEffort
           : null
-        if (model === state.model && effort === state.effort) return state
+        if (provider === state.provider && model === state.model && effort === state.effort) return state
         return {
           ...state,
+          provider,
           model,
           effort,
           view: model === state.model ? state.view : { ...state.view, model },
@@ -293,7 +301,7 @@ export const rmbCostProjection = {
         }
         const open = state.open
         const time = open !== null && open.turn === turn && open.step === step ? open.time : event.time
-        const contribution = contributionOf(sample, state.model, time, state.effort)
+        const contribution = contributionOf(sample, state.model, time, state.effort, state.provider)
         let view = state.view
         if (previous !== null) {
           view = adjustView(view, previous.contribution, -1)
