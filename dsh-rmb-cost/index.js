@@ -175,11 +175,17 @@ function adjustView(view, c, sign) {
 /** Add or subtract one contribution from the per-turn cost map as well. */
 function adjustTurnCost(view, turn, c, sign) {
   const key = String(turn)
-  const current = view.turnCosts[key] || { rmb: 0, pricedTokens: 0, unpricedTokens: 0 }
+  const current = view.turnCosts[key] || {}
   const next = {
-    rmb: current.rmb + sign * c.rmb,
-    pricedTokens: current.pricedTokens + sign * c.pricedTokens,
-    unpricedTokens: current.unpricedTokens + sign * c.unpricedTokens,
+    rmb: (current.rmb ?? 0) + sign * c.rmb,
+    peakRmb: (current.peakRmb ?? 0) + sign * c.peakRmb,
+    offPeakRmb: (current.offPeakRmb ?? 0) + sign * c.offPeakRmb,
+    pricedTokens: (current.pricedTokens ?? 0) + sign * c.pricedTokens,
+    unpricedTokens: (current.unpricedTokens ?? 0) + sign * c.unpricedTokens,
+    uncachedInputTokens: (current.uncachedInputTokens ?? 0) + sign * c.uncached,
+    cacheReadTokens: (current.cacheReadTokens ?? 0) + sign * c.read,
+    cacheWriteTokens: (current.cacheWriteTokens ?? 0) + sign * c.write,
+    outputTokens: (current.outputTokens ?? 0) + sign * c.out,
   }
   const turnCosts = { ...view.turnCosts }
   if (next.pricedTokens === 0 && next.unpricedTokens === 0 && Math.abs(next.rmb) < 1e-12) {
@@ -199,7 +205,7 @@ const passthroughSchema = {
 /** The `rmbCost` projection unit (exported for tests). */
 export const rmbCostProjection = {
   key: 'rmbCost',
-  stateVersion: 3,
+  stateVersion: 4,
   stateSchema: passthroughSchema,
   init: emptyState,
   apply(state, event) {
