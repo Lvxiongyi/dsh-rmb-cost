@@ -1,6 +1,6 @@
 # RMB cost estimate
 
-Shows **“est. ¥x.xxxx”** in the ambient line below the composer. Hovering shows the session's token breakdown (uncached input, cache-hit input, cache-write input, output), separate estimated amounts for peak and off-peak periods, and the model used by the latest request.
+Shows **“est. ¥x.xx”** in the ambient line below the composer. After each turn completes, **“This turn est. ¥x.xx”** also appears below that turn's answer. Hovering the session total shows the session's token breakdown (uncached input, cache-hit input, cache-write input, output), separate estimated amounts for peak and off-peak periods, and the model used by the latest request.
 
 This is an **estimate**, not the DeepSeek platform bill. All figures are derived locally from the session log; the plugin makes no network requests.
 
@@ -18,7 +18,7 @@ DeepSeek list prices (queried 2026-12-17), CNY per 1,000,000 tokens:
 - Model recognition: a DeepSeek model name containing `flash` uses the Flash table (including old aliases `deepseek-v4-flash` and `deepseek-v4-flash-vision-exp`); `deepseek` with `pro` uses the Pro table.
 - The four token buckets are disjoint: `inputTokens` is billed as cache-miss input, `cacheReadTokens` as cache-hit input, `cacheWriteTokens` (if any) as cache-miss input, and `outputTokens` as output.
 - Unrecognized models record tokens but add no amount; the tooltip reports the unpriced tokens. A mixed session marks the entry “partly unpriced”.
-- Amounts display 4 decimal places; rounded components may sum to a 0.0001-level difference from the rounded total.
+- Amounts are rounded to 2 decimal places (for example `¥17.11`, `¥0.57`); very small turns may show `¥0.00`. Rounded components may sum to a 0.01-level difference from the rounded total.
 - The “latest requested model” in the tooltip is only the most recent request's model; the session total may span models, each priced by its own recorded model.
 - Source: <https://api-docs.deepseek.com/zh-cn/quick_start/pricing>. If prices change, update `PRICES` in the plugin.
 
@@ -33,6 +33,7 @@ DeepSeek's rule: **Monday–Friday, Beijing time, 09:00–12:00 and 14:00–18:0
 ## Coverage
 
 - Sources: `assistant/message` provider usage (same accounting as DSH's `tokenUsage` projection: repeated samples for the same turn and step replace the earlier one, and a retry resets the replacement slot) plus `compaction/summary` usage (compaction summaries are billed too).
+- Per-turn amount: sums the `assistant/message` usage of the steps in that Turn, using the same peak/off-peak and replacement rules as the session total. `compaction/summary` is included only in the session total, not in any turn. The amount is shown in DSH's `conversation.chat.turnTail` position (below the turn's answer, above the action row).
 - **Not included**: title generation, internal web-search model calls, speech, OCR, document parsing, or other charges without usage recorded in those events. Models outside the two price tables are excluded from the amount.
 - The figure is the whole durable session total (paging and compaction do not drop history). A new session starts at zero.
 - The DeepSeek platform usage and billing pages are authoritative. This estimate helps gauge “roughly what did this conversation cost” and peak vs off-peak differences; it is not an accounting record.
