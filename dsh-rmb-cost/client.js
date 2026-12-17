@@ -101,13 +101,17 @@ window.__ModuleLoader__.load({
       }
     }
 
-    function createTurnCostTail(t) {
-      return function RmbTurnCost(props) {
+    function createTurnCostAction(t) {
+      return function RmbTurnCostAction(props) {
         if (typeof props.useProjection !== 'function') return null
-        if (props.turn === null || props.turn === undefined || typeof props.turn.turn !== 'number') return null
+        if (typeof props.messageId !== 'string' || props.messageId.length === 0) return null
         const view = props.useProjection('rmbCost')
-        if (view === null || view === undefined || view.turnCosts === null || view.turnCosts === undefined) return null
-        const entry = view.turnCosts[String(props.turn.turn)]
+        if (view === null || view === undefined) return null
+        if (view.turnCosts === null || view.turnCosts === undefined) return null
+        if (view.messageTurns === null || view.messageTurns === undefined) return null
+        const turn = view.messageTurns[props.messageId]
+        if (typeof turn !== 'number') return null
+        const entry = view.turnCosts[String(turn)]
         if (entry === null || entry === undefined) return null
 
         const hasPrice = (entry.pricedTokens || 0) > 0 || entry.rmb > 0
@@ -120,17 +124,18 @@ window.__ModuleLoader__.load({
             : t('turnChip', { amount: formatRmb(entry.rmb) })
         const title = [t('title.header'), t('title.note1'), t('title.note2')].join('\n')
 
-        return h('div', {
+        return h('span', {
           title,
           'aria-label': label,
-          'data-rmb-cost-turn': String(props.turn.turn),
+          'data-rmb-cost-turn': String(turn),
           style: {
             display: 'inline-flex',
             alignItems: 'center',
             whiteSpace: 'nowrap',
-            fontSize: '12px',
-            lineHeight: '20px',
-            color: 'var(--dsw-alias-label-secondary)',
+            order: 1,
+            fontSize: 'calc(var(--dsh-content-font-size-secondary, 13px) - 1px)',
+            lineHeight: 'calc(24px + var(--dsh-content-font-delta, 0px))',
+            color: 'var(--dsw-alias-label-tertiary)',
             fontVariantNumeric: 'tabular-nums',
             cursor: 'default',
             userSelect: 'none',
@@ -145,16 +150,16 @@ window.__ModuleLoader__.load({
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'rmb-cost: dictionaries')
         const t = ctx.locale.bind(NS)
         const CostDock = createCostDock(t)
-        const TurnCost = createTurnCostTail(t)
+        const TurnCost = createTurnCostAction(t)
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock',
           id: 'rmb-cost',
           order: 2,
         }, CostDock))
-        ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
-          name: 'conversation.chat.turnTail',
+        ctx.slots.inject('conversation.chat.assistant-actions', () => ctx.slots.register({
+          name: 'conversation.chat.assistant-actions',
           id: 'rmb-cost-turn',
-          order: 30,
+          order: 40,
         }, TurnCost))
       },
     }
