@@ -35,7 +35,9 @@ window.__ModuleLoader__.load({
       'dialog.unpriced': '{tokens} tok 未定价',
       'dialog.unpricedNote': '{tokens} tok 未定价，未计入金额',
       'dialog.partial': '部分未定价',
-      'dialog.note': '各轮与总额分别四舍五入，逐轮相加可能与总额差 0.01。压缩摘要的 token 与费用只计入会话总额，不计入某一轮。按 DeepSeek 官方刊例价估算，不是平台账单。',
+      'dialog.note': '点击任意轮次可跳到对话中的该轮。各轮与总额分别四舍五入，逐轮相加可能与总额差 0.01。压缩摘要的 token 与费用只计入会话总额，不计入某一轮。按 DeepSeek 官方刊例价估算，不是平台账单。',
+      'dialog.jumpHint': '点击跳到该轮对话',
+      'dialog.noSummary': '（未找到用户提问摘要）',
       'dialog.close': '关闭',
     }
     const en = {
@@ -68,7 +70,9 @@ window.__ModuleLoader__.load({
       'dialog.unpriced': '{tokens} tok unpriced',
       'dialog.unpricedNote': '{tokens} tok unpriced, excluded from the amount',
       'dialog.partial': 'partly unpriced',
-      'dialog.note': 'Each turn and the session total are rounded separately, so summed rows may differ from the total by 0.01. Compaction-summary tokens and cost count only in the session total, not in any turn. Estimated from DeepSeek list prices, not a platform bill.',
+      'dialog.note': 'Click any turn to jump to it in the conversation. Each turn and the session total are rounded separately, so summed rows may differ from the total by 0.01. Compaction-summary tokens and cost count only in the session total, not in any turn. Estimated from DeepSeek list prices, not a platform bill.',
+      'dialog.jumpHint': 'Click to jump to this turn',
+      'dialog.noSummary': '(no user prompt summary)',
       'dialog.close': 'Close',
     }
 
@@ -127,6 +131,29 @@ window.__ModuleLoader__.load({
         const close = () => {
           setOpen(false)
           if (buttonRef.current !== null) buttonRef.current.focus()
+        }
+
+        const jumpToTurn = (turn) => {
+          setOpen(false)
+          window.setTimeout(() => {
+            const target = document.querySelector('[data-chat-turn="' + turn + '"]')
+              || document.querySelector('[data-turn-tail="' + turn + '"]')
+            if (target !== null && typeof target.scrollIntoView === 'function') {
+              target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              if (typeof target.animate === 'function') {
+                try {
+                  target.animate([
+                    { outline: '2px solid var(--dsw-alias-brand-primary)', outlineOffset: '4px' },
+                    { outline: '2px solid transparent', outlineOffset: '4px' },
+                  ], { duration: 1400, easing: 'ease-out' })
+                } catch (error) {
+                  // The outline flash is a nicety; scrolling still works without it.
+                }
+              }
+              return
+            }
+            if (buttonRef.current !== null) buttonRef.current.focus()
+          }, 80)
         }
 
         const dialogKeyDown = (event) => {
@@ -215,16 +242,35 @@ window.__ModuleLoader__.load({
           }
           if (rowUnpriced) amountParts.push(t('dialog.unpriced', { tokens: formatTokens(item.unpricedTokens) }))
           if (rowHasPrice && rowUnpriced) amountParts.push(t('dialog.partial'))
+          const summary = (view.turnSummaries && view.turnSummaries[String(turn)]) || t('dialog.noSummary')
 
           return h('li', {
             key: 'turn-' + turn,
-            style: { padding: '10px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' },
+            style: { borderBottom: '1px solid var(--dsw-alias-border-l1)' },
+          },
+          h('button', {
+            type: 'button',
+            'data-rmb-cost-jump': String(turn),
+            title: t('dialog.jumpHint'),
+            onClick: () => jumpToTurn(turn),
+            style: {
+              display: 'block', width: '100%', padding: '10px 0',
+              textAlign: 'left', color: 'inherit', background: 'transparent',
+              border: 'none', fontFamily: 'inherit', cursor: 'pointer',
+            },
           },
           h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' } },
             h('span', { style: { fontSize: '13px', fontWeight: 600 } }, t('dialog.turn', { turn })),
             h('span', { style: { fontSize: '13px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' } },
               rowHasPrice ? '¥' + formatRmb(item.rmb) : t('turnUnpriced')),
           ),
+          h('div', {
+            style: {
+              marginTop: '3px', fontSize: '13px', lineHeight: '19px',
+              color: 'var(--dsw-alias-label-primary)',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            },
+          }, summary),
           h('div', {
             style: {
               marginTop: '3px', fontSize: '12px', lineHeight: '18px',
@@ -239,6 +285,7 @@ window.__ModuleLoader__.load({
               },
             }, amountParts.join(' · '))
             : null)
+          )
         })
 
         const dialog = h('div', {
