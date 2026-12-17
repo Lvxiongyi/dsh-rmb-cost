@@ -6,7 +6,7 @@ DeepSeek Harness (DSH) 插件：在对话输入框下方显示**本会话的估�
 
 ## 功能
 
-- 输入框下方状态行显示 `估算 ¥x.xx`；每轮回答下方显示 `本轮估算 ¥x.xx`
+- 输入框下方状态行显示 `估算 ¥x.xx`；每轮操作栏末尾（用量/时间之后）显示 `本轮估算 ¥x.xx`
 - 悬停查看 token 明细：未缓存输入、缓存命中输入、缓存写入、输出
 - 分别给出高峰时段与空闲时段的估算金额
 - 支持 `deepseek-flash` 与 `deepseek-v4-pro` 两档官方价格（2026-12-17 查询）
@@ -24,7 +24,7 @@ DeepSeek Harness (DSH) 插件：在对话输入框下方显示**本会话的估�
 2. 打开 **Discover** → **Add index source**，填入：
 
    ```
-   https://cdn.jsdelivr.net/gh/Lvxiongyi/dsh-rmb-cost@fd21fac703e3b0e9be38f315c4658c82d283f225/index.json
+   https://cdn.jsdelivr.net/gh/Lvxiongyi/dsh-rmb-cost@c8ad8362e72c9bd8be71b441bc5194614c7b0e84/index.json
    ```
 
 3. 找到「人民币费用估算」→ 安装
