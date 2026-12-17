@@ -38,6 +38,7 @@ window.__ModuleLoader__.load({
       'dialog.note': '点击任意轮次可跳到对话中的该轮。各轮与总额分别四舍五入，逐轮相加可能与总额差 0.01。压缩摘要的 token 与费用只计入会话总额，不计入某一轮。按 DeepSeek 官方刊例价估算，不是平台账单。',
       'dialog.jumpHint': '点击跳到该轮对话',
       'dialog.noSummary': '（未找到用户提问摘要）',
+      'dialog.model': '模型：{models}',
       'dialog.close': '关闭',
     }
     const en = {
@@ -73,6 +74,7 @@ window.__ModuleLoader__.load({
       'dialog.note': 'Click any turn to jump to it in the conversation. Each turn and the session total are rounded separately, so summed rows may differ from the total by 0.01. Compaction-summary tokens and cost count only in the session total, not in any turn. Estimated from DeepSeek list prices, not a platform bill.',
       'dialog.jumpHint': 'Click to jump to this turn',
       'dialog.noSummary': '(no user prompt summary)',
+      'dialog.model': 'Model: {models}',
       'dialog.close': 'Close',
     }
 
@@ -243,6 +245,15 @@ window.__ModuleLoader__.load({
           if (rowUnpriced) amountParts.push(t('dialog.unpriced', { tokens: formatTokens(item.unpricedTokens) }))
           if (rowHasPrice && rowUnpriced) amountParts.push(t('dialog.partial'))
           const summary = (view.turnSummaries && view.turnSummaries[String(turn)]) || t('dialog.noSummary')
+          const models = item.models || {}
+          const modelLabels = Object.keys(models)
+            .sort((a, b) => (models[b] || 0) - (models[a] || 0))
+            .map((key) => {
+              const index = key.indexOf('|')
+              const model = index >= 0 ? key.slice(0, index) : key
+              const effort = index >= 0 ? key.slice(index + 1) : ''
+              return effort === '' ? model : model + ' · ' + effort
+            })
 
           return h('li', {
             key: 'turn-' + turn,
@@ -271,6 +282,14 @@ window.__ModuleLoader__.load({
               overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
             },
           }, summary),
+          modelLabels.length > 0
+            ? h('div', {
+              style: {
+                marginTop: '2px', fontSize: '12px', lineHeight: '18px',
+                color: 'var(--dsw-alias-label-secondary)',
+              },
+            }, t('dialog.model', { models: modelLabels.join(' / ') }))
+            : null,
           h('div', {
             style: {
               marginTop: '3px', fontSize: '12px', lineHeight: '18px',
