@@ -11,7 +11,7 @@ DeepSeek Harness（DSH）的轻量成本插件。**估算值只用于参考，�
 - **不打扰**：每轮金额直接排在原有的点赞/点踩、用量、时间之后，不新增一行、不弹窗
 - **点开能看分轮**：点击底部「估算 ¥x.xx ▾」→「分轮统计」，最新一轮在前
 - **每轮有摘要**：显示该轮用户提问的简短文本；自动触发的轮次没有摘要时显示占位
-- **模型与推理等级**：每行还显示该轮使用的模型和推理等级（来自 `request/header` 的 `model` / `reasoningEffort`，如 `deepseek-flash · high`）
+- **模型与推理等级**：每轮操作栏和弹窗每行都按底部模型按钮的格式显示 `badge + 友好模型名 + 推理等级名`，如 `1214 DeepSeek-V4.1-Flash High`。数据来自 `request/header` 的 `provider` / `model` / `reasoningEffort`，用当前模型目录映射；目录缺失时回退原始 `deepseek-flash · high`
 - **点轮次能跳**：点击后关闭弹窗，滚动到对话中的该轮并短暂描边高亮
 - **峰谷分时**：北京时间工作日 9:00–12:00、14:00–18:00 为高峰；其余时段、周末、节假日为空闲（按请求开始时间计）
 - **两位小数**：所有金额保留 2 位小数（四舍五入）
@@ -20,7 +20,7 @@ DeepSeek Harness（DSH）的轻量成本插件。**估算值只用于参考，�
 ## 使用
 
 1. 输入框下出现 `估算 ¥x.xx ▾`，底部状态行的最后。
-2. 每轮完成后，该轮操作栏末尾出现 `本轮估算 ¥x.xx`（在「用量」「时间」之后）。
+2. 每轮完成后，该轮操作栏末尾出现 `本轮估算 ¥x.xx · 1214 DeepSeek-V4.1-Flash High`（在「用量」「时间」之后；悬停操作栏可显示完整说明）。
 3. 鼠标悬停底部估算，可看本会话的四桶 token、最近请求模型、峰/闲金额说明。
 4. 点击底部估算 → 打开「分轮统计」：
    - 标题下方是本会话总额、有计费记录的轮数和累计 token
@@ -50,7 +50,7 @@ DeepSeek Harness（DSH）的轻量成本插件。**估算值只用于参考，�
 
 ## 文件结构
 
-- `index.js` — Host 插件；注册 `rmbCost` 会话投影（`stateVersion: 5`）
+- `index.js` — Host 插件；注册 `rmbCost` 会话投影（`stateVersion: 7`）
 - `client.js` — Client 插件；注册 `conversation.composer.dock`、`conversation.chat.assistant-actions` 两个槽位
 - `cordis.patch.yml` — Bundle 的 Loader 补丁
 - `locale/zh.json`、`locale/en.json` — 插件管理器的中英文标题、描述与详情路径
