@@ -23,6 +23,19 @@ window.__ModuleLoader__.load({
       'title.unpriced': '{tokens} tok 属于未定价模型，未计入金额',
       'title.note1': '峰谷按每次请求的开始时间判断：北京时间工作日 9:00–12:00、14:00–18:00 为高峰；其余时段、周末和法定节假日为空闲。',
       'title.note2': '按 DeepSeek 官方刊例价（2026-12-17 查询）估算，价格和节假日安排可能变化；不计入标题生成、联网搜索内部调用等未记录用量的费用，以平台账单为准。',
+      'dock.hint': '点击查看分轮统计',
+      'dialog.title': '分轮统计',
+      'dialog.subtitle': '本会话估算 ¥{amount}',
+      'dialog.meta': '{turns} 轮 · {tokens} tok',
+      'dialog.turn': '第 {turn} 轮',
+      'dialog.tokens': '未缓存 {uncached} · 缓存命中 {read} · 缓存写入 {write} · 输出 {output}',
+      'dialog.tokensNoWrite': '未缓存 {uncached} · 缓存命中 {read} · 输出 {output}',
+      'dialog.peak': '高峰 ¥{amount}',
+      'dialog.offPeak': '空闲 ¥{amount}',
+      'dialog.unpriced': '{tokens} tok 未定价',
+      'dialog.partial': '部分未定价',
+      'dialog.note': '按 DeepSeek 官方刊例价估算，不是平台账单。压缩摘要费用只计入会话总额，不计入某一轮。',
+      'dialog.close': '关闭',
     }
     const en = {
       chip: 'est. ¥{amount}',
@@ -42,6 +55,19 @@ window.__ModuleLoader__.load({
       'title.unpriced': '{tokens} tok belong to an unpriced model and are excluded from the amount',
       'title.note1': 'Peak is judged from each request start time: Beijing-time weekdays 09:00–12:00 and 14:00–18:00; all other hours, weekends and statutory holidays are off-peak.',
       'title.note2': 'Estimated from DeepSeek list prices (checked 2026-12-17); prices and holiday schedules may change. Title generation, internal web-search calls and other usage without recorded token counts are excluded. The platform bill prevails.',
+      'dock.hint': 'Click for per-turn breakdown',
+      'dialog.title': 'Per-turn breakdown',
+      'dialog.subtitle': 'Session estimate ¥{amount}',
+      'dialog.meta': '{turns} turns · {tokens} tok',
+      'dialog.turn': 'Turn {turn}',
+      'dialog.tokens': 'Uncached {uncached} · Cache hit {read} · Cache write {write} · Output {output}',
+      'dialog.tokensNoWrite': 'Uncached {uncached} · Cache hit {read} · Output {output}',
+      'dialog.peak': 'Peak ¥{amount}',
+      'dialog.offPeak': 'Off-peak ¥{amount}',
+      'dialog.unpriced': '{tokens} tok unpriced',
+      'dialog.partial': 'partly unpriced',
+      'dialog.note': 'Estimated from DeepSeek list prices, not a platform bill. Compaction-summary cost is included only in the session total, not in any turn.',
+      'dialog.close': 'Close',
     }
 
     function formatRmb(value) {
@@ -70,6 +96,19 @@ window.__ModuleLoader__.load({
 
     function createCostDock(t) {
       return function RmbCostDock(props) {
+        const [open, setOpen] = React.useState(false)
+        const buttonRef = React.useRef(null)
+        const dialogRef = React.useRef(null)
+        const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
+
+        React.useEffect(() => {
+          if (!open) return undefined
+          const timer = window.setTimeout(() => {
+            if (dialogRef.current !== null) dialogRef.current.focus()
+          }, 0)
+          return () => window.clearTimeout(timer)
+        }, [open])
+
         if (typeof props.useProjection !== 'function') return null
         const view = props.useProjection('rmbCost')
         if (view === null || view === undefined || view.hasUsage !== true) return null
@@ -82,22 +121,184 @@ window.__ModuleLoader__.load({
             ? t('chipPartial', { amount: formatRmb(view.rmb) })
             : t('chip', { amount: formatRmb(view.rmb) })
 
-        return h('span', {
-          title,
-          'aria-label': title,
+        const close = () => {
+          setOpen(false)
+          if (buttonRef.current !== null) buttonRef.current.focus()
+        }
+
+        const dialogKeyDown = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            close()
+            return
+          }
+          if (event.key !== 'Tab' || dialogRef.current === null) return
+          const focusable = dialogRef.current.querySelectorAll(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+          )
+          if (focusable.length === 0) return
+          const first = focusable[0]
+          const last = focusable[focusable.length - 1]
+          if (event.shiftKey) {
+            if (document.activeElement === first || document.activeElement === dialogRef.current) {
+              event.preventDefault()
+              last.focus()
+            }
+          } else if (document.activeElement === last) {
+            event.preventDefault()
+            first.focus()
+          }
+        }
+
+        const button = h('button', {
+          ref: buttonRef,
+          type: 'button',
+          title: title + '\n' + t('dock.hint'),
+          'aria-label': label + ' · ' + t('dock.hint'),
+          'aria-haspopup': 'dialog',
+          'aria-expanded': open,
           'data-rmb-cost': '1',
+          onClick: () => setOpen(value => !value),
           style: {
             display: 'inline-flex',
             alignItems: 'center',
+            gap: '2px',
             whiteSpace: 'nowrap',
             fontSize: '12px',
             lineHeight: '20px',
             color: 'var(--dsw-alias-label-secondary)',
             fontVariantNumeric: 'tabular-nums',
-            cursor: 'default',
+            fontFamily: 'inherit',
+            background: 'transparent',
+            border: 'none',
+            padding: '0 2px',
+            borderRadius: '4px',
+            cursor: 'pointer',
             userSelect: 'none',
           },
-        }, label)
+        }, label, h('span', { 'aria-hidden': true, style: { opacity: 0.65, fontSize: '10px' } }, '▾'))
+
+        if (!open || Portal === null) return button
+
+        const turnKeys = view.turnCosts === null || view.turnCosts === undefined
+          ? []
+          : Object.keys(view.turnCosts).map(Number).filter(Number.isFinite).sort((a, b) => b - a)
+        const totalTokens = (view.uncachedInputTokens || 0) + (view.cacheReadTokens || 0)
+          + (view.cacheWriteTokens || 0) + (view.outputTokens || 0)
+
+        const rows = turnKeys.map(turn => {
+          const item = view.turnCosts[String(turn)] || {}
+          const rowHasPrice = (item.pricedTokens || 0) > 0 || (item.rmb || 0) > 0
+          const rowUnpriced = (item.unpricedTokens || 0) > 0
+          const write = item.cacheWriteTokens || 0
+          const tokenLine = write > 0
+            ? t('dialog.tokens', {
+              uncached: formatTokens(item.uncachedInputTokens || 0),
+              read: formatTokens(item.cacheReadTokens || 0),
+              write: formatTokens(write),
+              output: formatTokens(item.outputTokens || 0),
+            })
+            : t('dialog.tokensNoWrite', {
+              uncached: formatTokens(item.uncachedInputTokens || 0),
+              read: formatTokens(item.cacheReadTokens || 0),
+              output: formatTokens(item.outputTokens || 0),
+            })
+          const amountParts = []
+          if ((item.peakRmb || 0) > 0) amountParts.push(t('dialog.peak', { amount: formatRmb(item.peakRmb) }))
+          if ((item.offPeakRmb || 0) > 0) amountParts.push(t('dialog.offPeak', { amount: formatRmb(item.offPeakRmb) }))
+          if (rowUnpriced) amountParts.push(t('dialog.unpriced', { tokens: formatTokens(item.unpricedTokens) }))
+          if (rowHasPrice && rowUnpriced) amountParts.push(t('dialog.partial'))
+
+          return h('li', {
+            key: 'turn-' + turn,
+            style: { padding: '10px 0', borderBottom: '1px solid var(--dsw-alias-border-l1)' },
+          },
+          h('div', { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' } },
+            h('span', { style: { fontSize: '13px', fontWeight: 600 } }, t('dialog.turn', { turn })),
+            h('span', { style: { fontSize: '13px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' } },
+              rowHasPrice ? '¥' + formatRmb(item.rmb) : t('turnUnpriced')),
+          ),
+          h('div', {
+            style: {
+              marginTop: '3px', fontSize: '12px', lineHeight: '18px',
+              color: 'var(--dsw-alias-label-secondary)', fontVariantNumeric: 'tabular-nums',
+            },
+          }, tokenLine),
+          amountParts.length > 0
+            ? h('div', {
+              style: {
+                marginTop: '2px', fontSize: '12px', lineHeight: '18px',
+                color: 'var(--dsw-alias-label-secondary)', fontVariantNumeric: 'tabular-nums',
+              },
+            }, amountParts.join(' · '))
+            : null)
+        })
+
+        const dialog = h('div', {
+          role: 'presentation',
+          onClick: event => { if (event.target === event.currentTarget) close() },
+          style: {
+            position: 'fixed', inset: 0, zIndex: 10000, display: 'flex',
+            alignItems: 'center', justifyContent: 'center', padding: '24px',
+            backgroundColor: 'rgba(0, 0, 0, 0.4)',
+          },
+        }, h('div', {
+          ref: dialogRef,
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'rmb-cost-dialog-title',
+          tabIndex: -1,
+          'data-rmb-cost-dialog': '1',
+          style: {
+            display: 'flex', flexDirection: 'column', width: 'min(560px, 100%)',
+            maxHeight: 'min(78vh, 720px)', overflow: 'hidden',
+            background: 'var(--dsw-alias-bg-overlay)', color: 'var(--dsw-alias-label-primary)',
+            border: '1px solid var(--dsw-alias-border-l1)', borderRadius: '12px',
+            boxShadow: '0 12px 40px rgba(0, 0, 0, 0.24)', outline: 'none',
+          },
+        },
+        h('div', {
+          style: {
+            display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
+            gap: '12px', padding: '16px 18px 12px',
+            borderBottom: '1px solid var(--dsw-alias-border-l1)',
+          },
+        },
+        h('div', { style: { minWidth: 0 } },
+          h('h2', {
+            id: 'rmb-cost-dialog-title',
+            style: { margin: 0, fontSize: '16px', fontWeight: 600, lineHeight: '24px' },
+          }, t('dialog.title')),
+          h('div', {
+            style: { marginTop: '6px', fontSize: '20px', fontWeight: 600, lineHeight: '28px', fontVariantNumeric: 'tabular-nums' },
+          }, t('dialog.subtitle', { amount: formatRmb(view.rmb) })),
+          h('div', {
+            style: { marginTop: '2px', fontSize: '12px', color: 'var(--dsw-alias-label-secondary)' },
+          }, t('dialog.meta', { turns: turnKeys.length, tokens: formatTokens(totalTokens) }))
+        ),
+        h('button', {
+          type: 'button',
+          onClick: close,
+          'aria-label': t('dialog.close'),
+          title: t('dialog.close'),
+          style: {
+            flex: 'none', width: '28px', height: '28px', border: 'none', borderRadius: '6px',
+            background: 'transparent', color: 'var(--dsw-alias-label-secondary)',
+            cursor: 'pointer', fontSize: '20px', lineHeight: '24px', padding: 0,
+          },
+        }, '×')),
+        h('ul', {
+          style: { listStyle: 'none', margin: 0, padding: '0 18px', overflowY: 'auto', flex: '1 1 auto', minHeight: '80px' },
+        }, rows),
+        h('div', {
+          style: {
+            padding: '10px 18px 12px', borderTop: '1px solid var(--dsw-alias-border-l1)',
+            fontSize: '12px', lineHeight: '18px', color: 'var(--dsw-alias-label-secondary)',
+          },
+        }, t('dialog.note'))))
+
+        return h(React.Fragment, null, button, h(Portal, { onKeyDown: dialogKeyDown }, dialog))
       }
     }
 
