@@ -16,8 +16,8 @@
                                       "zh":  "人民币费用估算"
                                   },
                         "description":  {
-                                            "en":  "Shows an estimated CNY cost for this conversation below the composer and a per-turn estimate below each completed turn, using DeepSeek list prices with peak and off-peak periods plus a token breakdown. Amounts use two decimals. An estimate, not a platform bill.",
-                                            "zh":  "在对话输入框下方显示本会话按 DeepSeek 官方刊例价估算的人民币花费，每轮回答下方显示本轮估算值，区分峰时与闲时并显示 token 明细。金额保留两位小数。仅为估算，不是平台账单。"
+                                            "en":  "Shows an estimated CNY cost for this conversation below the composer; click it for a per-turn breakdown dialog with each turn\u0027s amount and token details. Each turn\u0027s action row also shows that turn\u0027s estimate. DeepSeek list prices with peak/off-peak periods; amounts use two decimals. An estimate, not a platform bill.",
+                                            "zh":  "在对话输入框下方显示本会话按 DeepSeek 官方刊例价估算的人民币花费；点击金额打开分轮统计弹窗（逐轮金额和 token 明细）。每轮操作栏末尾显示本轮估算值。区分峰时与闲时，金额保留两位小数。仅为估算，不是平台账单。"
                                         },
                         "icon":  "icon.svg",
                         "author":  "Lvxiongyi",
@@ -28,12 +28,12 @@
                                        },
                         "versions":  [
                                          {
-                                             "version":  "0.2.1",
-                                             "publishTimestamp":  1797493037,
+                                             "version":  "0.3.0",
+                                             "publishTimestamp":  1797494338,
                                              "source":  {
                                                             "type":  "git",
                                                             "url":  "https://github.com/Lvxiongyi/dsh-rmb-cost",
-                                                            "commit":  "ee01d16e94243f4226a009400b163c373260abba",
+                                                            "commit":  "da008fa7cd28cc319c17efe800ce27e5acc42dd9",
                                                             "path":  "dsh-rmb-cost"
                                                         },
                                              "engines":  {
