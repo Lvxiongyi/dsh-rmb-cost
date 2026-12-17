@@ -148,11 +148,26 @@ function emptyView() {
     model: null,
     turnCosts: {},
     messageTurns: {},
+    turnSummaries: {},
   }
 }
 
 function emptyState() {
-  return { model: null, open: null, last: null, view: emptyView() }
+  return { model: null, currentTurn: null, open: null, last: null, view: emptyView() }
+}
+
+/** Make a compact one-line summary from the user's first real prompt in a turn. */
+function turnSummaryOf(content) {
+  if (!Array.isArray(content)) return ''
+  let text = ''
+  for (const block of content) {
+    if (block !== null && typeof block === 'object' && block.type === 'text' && typeof block.text === 'string') {
+      text += ' ' + block.text
+    }
+  }
+  text = text.replace(/\s+/g, ' ').trim()
+  if (text === '') return ''
+  return text.length > 120 ? text.slice(0, 120).trimEnd() + '…' : text
 }
 
 /** Add (sign = 1) or subtract (sign = -1) one contribution from the wire view. */
@@ -205,11 +220,26 @@ const passthroughSchema = {
 /** The `rmbCost` projection unit (exported for tests). */
 export const rmbCostProjection = {
   key: 'rmbCost',
-  stateVersion: 4,
+  stateVersion: 5,
   stateSchema: passthroughSchema,
   init: emptyState,
   apply(state, event) {
     switch (event.type) {
+      case 'turn/start':
+        return { ...state, currentTurn: event.data.turn }
+      case 'user/message': {
+        const turn = state.currentTurn
+        const source = event.data && event.data.source
+        if (turn === null || source === null || typeof source !== 'object' || source.kind !== 'user') return state
+        const key = String(turn)
+        if (state.view.turnSummaries[key] !== undefined) return state
+        const summary = turnSummaryOf(event.data.content)
+        if (summary === '') return state
+        return {
+          ...state,
+          view: { ...state.view, turnSummaries: { ...state.view.turnSummaries, [key]: summary } },
+        }
+      }
       case 'step/start':
         return {
           ...state,
