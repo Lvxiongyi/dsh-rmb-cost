@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-rmb-cost",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Estimate the CNY cost of a conversation from provider-reported token usage.",
   "license": "MIT",
   "type": "module",
