@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "RMB cost estimate",
+    "description": "Shows an estimated CNY cost for this conversation below the composer, using DeepSeek list prices with peak and off-peak periods plus a token breakdown. An estimate, not a platform bill.",
+    "detail": "docs/DETAIL.en.md"
+  }
+}
