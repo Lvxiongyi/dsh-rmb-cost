@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "人民币费用估算",
+    "description": "在对话输入框下方显示本会话按 DeepSeek 官方刊例价估算的人民币花费，区分峰时与闲时，并显示 token 明细。仅为估算，不是平台账单。",
+    "detail": "docs/DETAIL.md"
+  }
+}
