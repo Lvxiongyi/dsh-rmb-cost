@@ -1,6 +1,6 @@
 # RMB cost estimate
 
-Shows **“est. ¥x.xx”** in the ambient line below the composer. After each turn completes, **“This turn est. ¥x.xx”** also appears below that turn's answer. Hovering the session total shows the session's token breakdown (uncached input, cache-hit input, cache-write input, output), separate estimated amounts for peak and off-peak periods, and the model used by the latest request.
+Shows **“est. ¥x.xx”** in the ambient line below the composer. After each turn completes, **“This turn est. ¥x.xx”** also appears at the end of that turn's action row (same line as reactions, usage and time, after usage/time). Hovering the session total shows the session's token breakdown (uncached input, cache-hit input, cache-write input, output), separate estimated amounts for peak and off-peak periods, and the model used by the latest request.
 
 This is an **estimate**, not the DeepSeek platform bill. All figures are derived locally from the session log; the plugin makes no network requests.
 
@@ -33,7 +33,7 @@ DeepSeek's rule: **Monday–Friday, Beijing time, 09:00–12:00 and 14:00–18:0
 ## Coverage
 
 - Sources: `assistant/message` provider usage (same accounting as DSH's `tokenUsage` projection: repeated samples for the same turn and step replace the earlier one, and a retry resets the replacement slot) plus `compaction/summary` usage (compaction summaries are billed too).
-- Per-turn amount: sums the `assistant/message` usage of the steps in that Turn, using the same peak/off-peak and replacement rules as the session total. `compaction/summary` is included only in the session total, not in any turn. The amount is shown in DSH's `conversation.chat.turnTail` position (below the turn's answer, above the action row).
+- Per-turn amount: sums the `assistant/message` usage of the steps in that Turn, using the same peak/off-peak and replacement rules as the session total. `compaction/summary` is included only in the session total, not in any turn. The amount is registered in the `conversation.chat.assistant-actions` slot of that turn's action row and ordered after usage/time with flex `order` (far right of the same line).
 - **Not included**: title generation, internal web-search model calls, speech, OCR, document parsing, or other charges without usage recorded in those events. Models outside the two price tables are excluded from the amount.
 - The figure is the whole durable session total (paging and compaction do not drop history). A new session starts at zero.
 - The DeepSeek platform usage and billing pages are authoritative. This estimate helps gauge “roughly what did this conversation cost” and peak vs off-peak differences; it is not an accounting record.
