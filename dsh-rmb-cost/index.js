@@ -147,6 +147,7 @@ function emptyView() {
     unpricedTokens: 0,
     model: null,
     turnCosts: {},
+    messageTurns: {},
   }
 }
 
@@ -198,7 +199,7 @@ const passthroughSchema = {
 /** The `rmbCost` projection unit (exported for tests). */
 export const rmbCostProjection = {
   key: 'rmbCost',
-  stateVersion: 2,
+  stateVersion: 3,
   stateSchema: passthroughSchema,
   init: emptyState,
   apply(state, event) {
@@ -224,10 +225,18 @@ export const rmbCostProjection = {
         const sample = readUsage(event.data && event.data.usage)
         if (sample === null) return state
         const { turn, step } = event.data
+        const message = event.data.message
+        const messageId = message !== null && typeof message === 'object'
+          && typeof message.id === 'string' && message.id.length > 0
+          ? message.id
+          : null
         const previous = state.last !== null && state.last.turn === turn && state.last.step === step
           ? state.last
           : null
-        if (previous !== null && sameBuckets(previous.buckets, sample)) return state
+        if (previous !== null && sameBuckets(previous.buckets, sample)) {
+          if (messageId === null || state.view.messageTurns[messageId] === turn) return state
+          return { ...state, view: { ...state.view, messageTurns: { ...state.view.messageTurns, [messageId]: turn } } }
+        }
         const open = state.open
         const time = open !== null && open.turn === turn && open.step === step ? open.time : event.time
         const contribution = contributionOf(sample, state.model, time)
@@ -238,6 +247,9 @@ export const rmbCostProjection = {
         }
         view = adjustView(view, contribution, 1)
         view = adjustTurnCost(view, turn, contribution, 1)
+        if (messageId !== null && view.messageTurns[messageId] !== turn) {
+          view = { ...view, messageTurns: { ...view.messageTurns, [messageId]: turn } }
+        }
         return { ...state, view, last: { turn, step, buckets: sample, contribution } }
       }
       case 'compaction/summary': {
