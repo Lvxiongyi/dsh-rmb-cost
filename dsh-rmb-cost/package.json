@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-rmb-cost",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Estimate the CNY cost of a conversation from provider-reported token usage.",
   "author": "游小熊",
   "license": "MIT",
@@ -38,7 +38,8 @@
       "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-locale",
-        "@deepseek-ai/dsh-client-ui-conversation"
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-model-selection"
       ]
     }
   }
