@@ -26,15 +26,16 @@ window.__ModuleLoader__.load({
       'dock.hint': '点击查看分轮统计',
       'dialog.title': '分轮统计',
       'dialog.subtitle': '本会话估算 ¥{amount}',
-      'dialog.meta': '{turns} 轮 · {tokens} tok',
+      'dialog.meta': '{turns} 轮有计费记录 · 累计 {tokens} tok',
       'dialog.turn': '第 {turn} 轮',
-      'dialog.tokens': '未缓存 {uncached} · 缓存命中 {read} · 缓存写入 {write} · 输出 {output}',
-      'dialog.tokensNoWrite': '未缓存 {uncached} · 缓存命中 {read} · 输出 {output}',
+      'dialog.tokens': '未缓存输入 {uncached} tok · 缓存命中输入 {read} tok · 缓存写入输入 {write} tok · 输出 {output} tok',
+      'dialog.tokensNoWrite': '未缓存输入 {uncached} tok · 缓存命中输入 {read} tok · 输出 {output} tok',
       'dialog.peak': '高峰 ¥{amount}',
       'dialog.offPeak': '空闲 ¥{amount}',
       'dialog.unpriced': '{tokens} tok 未定价',
+      'dialog.unpricedNote': '{tokens} tok 未定价，未计入金额',
       'dialog.partial': '部分未定价',
-      'dialog.note': '按 DeepSeek 官方刊例价估算，不是平台账单。压缩摘要费用只计入会话总额，不计入某一轮。',
+      'dialog.note': '各轮与总额分别四舍五入，逐轮相加可能与总额差 0.01。压缩摘要的 token 与费用只计入会话总额，不计入某一轮。按 DeepSeek 官方刊例价估算，不是平台账单。',
       'dialog.close': '关闭',
     }
     const en = {
@@ -58,15 +59,16 @@ window.__ModuleLoader__.load({
       'dock.hint': 'Click for per-turn breakdown',
       'dialog.title': 'Per-turn breakdown',
       'dialog.subtitle': 'Session estimate ¥{amount}',
-      'dialog.meta': '{turns} turns · {tokens} tok',
+      'dialog.meta': '{turns} turns with usage · {tokens} tok total',
       'dialog.turn': 'Turn {turn}',
-      'dialog.tokens': 'Uncached {uncached} · Cache hit {read} · Cache write {write} · Output {output}',
-      'dialog.tokensNoWrite': 'Uncached {uncached} · Cache hit {read} · Output {output}',
+      'dialog.tokens': 'Uncached input {uncached} tok · Cache-hit input {read} tok · Cache-write input {write} tok · Output {output} tok',
+      'dialog.tokensNoWrite': 'Uncached input {uncached} tok · Cache-hit input {read} tok · Output {output} tok',
       'dialog.peak': 'Peak ¥{amount}',
       'dialog.offPeak': 'Off-peak ¥{amount}',
       'dialog.unpriced': '{tokens} tok unpriced',
+      'dialog.unpricedNote': '{tokens} tok unpriced, excluded from the amount',
       'dialog.partial': 'partly unpriced',
-      'dialog.note': 'Estimated from DeepSeek list prices, not a platform bill. Compaction-summary cost is included only in the session total, not in any turn.',
+      'dialog.note': 'Each turn and the session total are rounded separately, so summed rows may differ from the total by 0.01. Compaction-summary tokens and cost count only in the session total, not in any turn. Estimated from DeepSeek list prices, not a platform bill.',
       'dialog.close': 'Close',
     }
 
@@ -98,13 +100,14 @@ window.__ModuleLoader__.load({
       return function RmbCostDock(props) {
         const [open, setOpen] = React.useState(false)
         const buttonRef = React.useRef(null)
+        const closeButtonRef = React.useRef(null)
         const dialogRef = React.useRef(null)
         const Portal = typeof props.useDocumentPortal === 'function' ? props.useDocumentPortal() : null
 
         React.useEffect(() => {
           if (!open) return undefined
           const timer = window.setTimeout(() => {
-            if (dialogRef.current !== null) dialogRef.current.focus()
+            if (closeButtonRef.current !== null) closeButtonRef.current.focus()
           }, 0)
           return () => window.clearTimeout(timer)
         }, [open])
@@ -172,7 +175,8 @@ window.__ModuleLoader__.load({
             fontFamily: 'inherit',
             background: 'transparent',
             border: 'none',
-            padding: '0 2px',
+            padding: '2px 4px',
+            margin: '-2px -4px',
             borderRadius: '4px',
             cursor: 'pointer',
             userSelect: 'none',
@@ -205,8 +209,10 @@ window.__ModuleLoader__.load({
               output: formatTokens(item.outputTokens || 0),
             })
           const amountParts = []
-          if ((item.peakRmb || 0) > 0) amountParts.push(t('dialog.peak', { amount: formatRmb(item.peakRmb) }))
-          if ((item.offPeakRmb || 0) > 0) amountParts.push(t('dialog.offPeak', { amount: formatRmb(item.offPeakRmb) }))
+          if ((item.peakRmb || 0) > 0 && (item.offPeakRmb || 0) > 0) {
+            amountParts.push(t('dialog.peak', { amount: formatRmb(item.peakRmb) }))
+            amountParts.push(t('dialog.offPeak', { amount: formatRmb(item.offPeakRmb) }))
+          }
           if (rowUnpriced) amountParts.push(t('dialog.unpriced', { tokens: formatTokens(item.unpricedTokens) }))
           if (rowHasPrice && rowUnpriced) amountParts.push(t('dialog.partial'))
 
@@ -272,12 +278,20 @@ window.__ModuleLoader__.load({
           }, t('dialog.title')),
           h('div', {
             style: { marginTop: '6px', fontSize: '20px', fontWeight: 600, lineHeight: '28px', fontVariantNumeric: 'tabular-nums' },
-          }, t('dialog.subtitle', { amount: formatRmb(view.rmb) })),
+          }, hasPrice
+            ? t('dialog.subtitle', { amount: formatRmb(view.rmb) })
+            : t('unpriced', { model: view.model || '?' })),
           h('div', {
             style: { marginTop: '2px', fontSize: '12px', color: 'var(--dsw-alias-label-secondary)' },
-          }, t('dialog.meta', { turns: turnKeys.length, tokens: formatTokens(totalTokens) }))
+          }, t('dialog.meta', { turns: turnKeys.length, tokens: formatTokens(totalTokens) })),
+          view.unpricedTokens > 0
+            ? h('div', {
+              style: { marginTop: '2px', fontSize: '12px', color: 'var(--dsw-alias-label-secondary)' },
+            }, t('dialog.unpricedNote', { tokens: formatTokens(view.unpricedTokens) }))
+            : null
         ),
         h('button', {
+          ref: closeButtonRef,
           type: 'button',
           onClick: close,
           'aria-label': t('dialog.close'),
