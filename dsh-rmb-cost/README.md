@@ -17,6 +17,16 @@ DeepSeek Harness（DSH）的轻量成本插件。**估算值只用于参考，�
 - **两位小数**：所有金额保留 2 位小数（四舍五入）
 - **本地计算**：不联网、不读取文件、不执行子进程、不修改模型请求
 
+## 安装
+
+通过 DSH CLI 从 GitHub 源码安装（把 `web` 换成你实际使用的 profile；DSH Desktop 用 `desktop`）：
+
+```powershell
+npx @deepseek-ai/dsh plugin --profile web add "git+https://github.com/Lvxiongyi/dsh-rmb-cost.git#1da16af51d29a796d905f7dbdd63701c5690a885&path:/dsh-rmb-cost"
+```
+
+也可以使用自定义插件索引或手动安装，见仓库 README。
+
 ## 使用
 
 1. 输入框下出现 `估算 ¥x.xx ▾`，底部状态行的最后。
