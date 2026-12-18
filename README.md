@@ -33,7 +33,17 @@
 3. 找到「**人民币费用估算**」→ 安装
 4. **完全退出并重新打开 DSH**（Electron 桌面版首次加载新客户端模块需要重启）
 
-### 方式二：手动安装
+### 方式二：DSH CLI（GitHub 源码安装）
+
+在终端执行（把 `web` 换成你实际使用的 profile；DSH Desktop 用 `desktop`）：
+
+```powershell
+npx @deepseek-ai/dsh plugin --profile web add "git+https://github.com/Lvxiongyi/dsh-rmb-cost.git#1da16af51d29a796d905f7dbdd63701c5690a885&path:/dsh-rmb-cost"
+```
+
+上面把 commit 固定到了 v0.5.0，后续更新不会悄悄改变实际运行的代码；升级时再换成新版本对应的 commit。安装后同样需要**完全退出并重新打开 DSH**。
+
+### 方式三：手动安装
 
 1. 下载本仓库 ZIP（Code → Download ZIP，或 <https://codeload.github.com/Lvxiongyi/dsh-rmb-cost/zip/refs/heads/main>）并解压
 2. DSH → **插件** → **添加插件** → 选择内层 `dsh-rmb-cost` 文件夹（包含 `package.json` 的那个）
