@@ -22,7 +22,7 @@ DeepSeek Harness（DSH）的轻量成本插件。**估算值只用于参考，�
 通过 DSH CLI 从 GitHub 源码安装（把 `web` 换成你实际使用的 profile；DSH Desktop 用 `desktop`）：
 
 ```powershell
-npx @deepseek-ai/dsh plugin --profile web add "git+https://github.com/Lvxiongyi/dsh-rmb-cost.git#1da16af51d29a796d905f7dbdd63701c5690a885&path:/dsh-rmb-cost"
+npx @deepseek-ai/dsh plugin --profile web add "git+https://github.com/Lvxiongyi/dsh-rmb-cost.git#1a22016d359272550e6c9da8700f6be58e89420b&path:/dsh-rmb-cost"
 ```
 
 也可以使用自定义插件索引或手动安装，见仓库 README。
@@ -69,6 +69,6 @@ npx @deepseek-ai/dsh plugin --profile web add "git+https://github.com/Lvxiongyi/
 
 ## 适用版本与验证
 
-- `engines.dsh: ^0.3.0-rc.3`；在 Windows DSH Desktop `0.3.0-rc.3` 上开发并验证。
+- `engines.dsh: ^0.4.0-rc.1`；在 Windows DSH Desktop `0.4.0-rc.1` 上升级适配并验证（0.5.1 仅做兼容性适配：更新引擎范围，并将分轮跳转改为即时定位以适配新版 Chat 的折叠/重排滚动；不改变计价和交互功能）。
 - 首次安装新客户端模块后需**完全退出并重新打开 DSH**；之后的修改可通过插件管理者热重载。
 - 本插件是第三方社区插件，与 DeepSeek 官方无隶属关系。
