@@ -254,7 +254,9 @@ window.__ModuleLoader__.load({
             const target = document.querySelector('[data-chat-turn="' + turn + '"]')
               || document.querySelector('[data-turn-tail="' + turn + '"]')
             if (target !== null && typeof target.scrollIntoView === 'function') {
-              target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              // DSH 0.4's Chat folds and reflows rows while scrolling. Jump to the
+              // measured anchor immediately so a smooth-scroll animation cannot drift.
+              target.scrollIntoView({ behavior: 'instant', block: 'start' })
               if (typeof target.animate === 'function') {
                 try {
                   target.animate([
