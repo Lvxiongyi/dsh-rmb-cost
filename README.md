@@ -19,7 +19,7 @@
 
 ## 安装
 
-要求 DSH `0.3.x`（`engines.dsh: ^0.3.0-rc.3`；在 Windows DSH Desktop `0.3.0-rc.3` 上验证）。
+要求 DSH `0.4.x`（`engines.dsh: ^0.4.0-rc.1`；在 Windows DSH Desktop `0.4.0-rc.1` 上升级适配并验证；0.5.1 仅做兼容性适配）。
 
 ### 方式一：自定义插件索引（推荐）
 
@@ -27,7 +27,7 @@
 2. 前往 **Discover** → **Add index source**，填入：
 
    ```
-   https://cdn.jsdelivr.net/gh/Lvxiongyi/dsh-rmb-cost@9c51900f0a151a6f366968cb704b3a8f80e134fa/index.json
+   https://cdn.jsdelivr.net/gh/Lvxiongyi/dsh-rmb-cost@42cc6d23eb54e4c5db0f73f19f45924c428839b3/index.json
    ```
 
 3. 找到「**人民币费用估算**」→ 安装
@@ -38,10 +38,10 @@
 在终端执行（把 `web` 换成你实际使用的 profile；DSH Desktop 用 `desktop`）：
 
 ```powershell
-npx @deepseek-ai/dsh plugin --profile web add "git+https://github.com/Lvxiongyi/dsh-rmb-cost.git#1da16af51d29a796d905f7dbdd63701c5690a885&path:/dsh-rmb-cost"
+npx @deepseek-ai/dsh plugin --profile web add "git+https://github.com/Lvxiongyi/dsh-rmb-cost.git#1a22016d359272550e6c9da8700f6be58e89420b&path:/dsh-rmb-cost"
 ```
 
-上面把 commit 固定到了 v0.5.0，后续更新不会悄悄改变实际运行的代码；升级时再换成新版本对应的 commit。安装后同样需要**完全退出并重新打开 DSH**。
+上面把 commit 固定到了 v0.5.1，后续更新不会悄悄改变实际运行的代码；升级时再换成新版本对应的 commit。安装后同样需要**完全退出并重新打开 DSH**。
 
 ### 方式三：手动安装
 
